@@ -55,7 +55,7 @@ async def get_advert_by_id(advert_id: int, session: AsyncSession):
         raise get_http_error(web.HTTPNotFound, "advert not found")
     return advert
 
-async def add_advert(advert: Adverts, session: AsyncSession):
+async def add_advert(advert: "Adverts", session: AsyncSession):
     user = await session.get(User, advert.owner)
     if user is None:
         raise get_http_error(web.HTTPConflict, "owner(user) does`t exists")
@@ -91,7 +91,7 @@ class UserView(web.View):
             email=json_data["email"],
         )
         await add_user(user, self.session)
-        return web.json_response(user.id_dict)
+        return web.json_response(f'The user has been created: {user.id_dict}')
 
     async def patch(self):
         user = await self.get_user()
@@ -103,13 +103,13 @@ class UserView(web.View):
         if "email" in json_data:
             user.name = json_data["email"]
         await add_user(user, self.session)
-        return web.json_response(user.id_dict)
+        return web.json_response(f"The user's data has been changed: {user.id_dict}")
 
     async def delete(self):
         user = await self.get_user()
         await self.session.delete(user)
         await self.session.commit()
-        return web.json_response({"status": "ok", "message": "user deleted"})
+        return web.json_response({"status": "ok", "message": f"user {user.id} deleted"})
 
 
 
@@ -140,7 +140,7 @@ class AdvView(web.View):
             owner=json_data["owner"],
         )
         await add_advert(advert, self.session)
-        return web.json_response(advert.id_dict)
+        return web.json_response(f"The advert has been created: {advert.id_dict}")
 
     async def patch(self):
         advert = await self.get_advert()
@@ -150,26 +150,27 @@ class AdvView(web.View):
         if "description" in json_data:
             advert.description = json_data["description"]
         await add_advert(advert, self.session)
-        return web.json_response(advert.id_dict)
+        return web.json_response(f"The advert's data has been changed: {advert.id_dict}")
 
     async def delete(self):
         advert = await self.get_advert()
         await self.session.delete(advert)
         await self.session.commit()
-        return web.json_response({"status": "ok", "message": "advert deleted"})
+        return web.json_response({"status": "ok", "message": f"advert {advert.id} deleted"})
 
 
 app.add_routes(
     [
-        web.post("/adverts", AdvView),
-        web.get("/adverts/{advert_id:[0-9]+}", AdvView),
-        web.patch("/adverts/{advert_id:[0-9]+}", AdvView),
-        web.delete("/adverts/{advert_id:[0-9]+}", AdvView),
         web.post("/users", UserView),
         web.get("/users/{user_id:[0-9]+}", UserView),
         web.patch("/users/{user_id:[0-9]+}", UserView),
         web.delete("/users/{user_id:[0-9]+}", UserView),
+        web.get("/adverts/{advert_id:[0-9]+}", AdvView),
+        web.post("/adverts", AdvView),
+        web.patch("/adverts/{advert_id:[0-9]+}", AdvView),
+        web.delete("/adverts/{advert_id:[0-9]+}", AdvView)
     ]
 )
+
 
 web.run_app(app)
